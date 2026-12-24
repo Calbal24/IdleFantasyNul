@@ -4,9 +4,9 @@
     "display_name": "King Black Dragon",
     "emoji": "\ud83d\udc09",
     "description": "The legendary three-headed dragon, feared across the realm.",
-    "combat_level_required": 50,
+    "combat_level_required": 0,
     "duration_minutes": 45,
-    "hp": 1500,
+    "hp": 1,
     "combat_stats": {
       "attack_level": 50,
       "strength_level": 40,
@@ -78,10 +78,10 @@
       }
     ],
     "pet": {
-      "id": "dragon_whelp",
-      "display_name": "Dragon Whelp",
+      "id": "nullwing",
+      "display_name": "Nullwing",
       "emoji": "\ud83d\udc09",
-      "chance": 0.01,
+      "chance": 0.99,
       "comment": "1/100 per kill"
     },
     "tags": [
