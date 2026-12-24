@@ -247,27 +247,28 @@ class WeeklyQuestRepository @Inject constructor(
         check(flags.weeklyQuestClaimed.size == 5) { "Not all weekly quests claimed" }
         check(!flags.weeklyBonusClaimed) { "Weekly bonus already claimed" }
 
-        val missingPieces = divineDropPool.filter { it !in ownedItems }
-        val dropped = missingPieces.isNotEmpty() && Random.nextDouble() < currentDivineDropChance(flags.divinePityMisses)
+        val missing = divineDropPool.filter { it !in ownedItems }
+        val dropped = missing.isNotEmpty() && Random.nextDouble() < currentDivineDropChance(flags.divinePityMisses)
+        // A drop resets the streak; owning every piece freezes it.
+        val misses = when {
+            dropped -> 0
+            missing.isEmpty() -> flags.divinePityMisses
+            else -> flags.divinePityMisses + 1
+        }
+        var newFlags = markBonusClaimed(flags, misses)
 
-        val newFlags = flags.copy(
-            weeklyBonusClaimed = true,
-            // A drop resets the streak; owning every piece freezes it (nothing left to pity toward).
-            divinePityMisses = when {
-                dropped -> 0
-                missingPieces.isEmpty() -> flags.divinePityMisses
-                else -> flags.divinePityMisses + 1
-            },
-        )
-
-        val reward: WeeklyBonusReward = if (dropped) {
-            WeeklyBonusReward.DivineItemReward(missingPieces.random())
+        // Hidden achievement: missed until the Divine roll became a guaranteed drop.
+        if (!dropped && missing.isNotEmpty() && currentDivineDropChance(misses) >= 1.0) {
+            newFlags = HiddenAchievements.unlock(newFlags, HiddenAchievements.DIVINE_DENIED)
+        }
+        val reward = if (dropped) {
+            WeeklyBonusReward.DivineItemReward(missing.random())
         } else {
             WeeklyBonusReward.CoinsReward()
         }
-
-        // Hidden achievement: missed until the Divine roll became a guaranteed drop.
-        val pityMaxed = !dropped && missingPieces.isNotEmpty() && currentDivineDropChance(newFlags.divinePityMisses) >= 1.0
-        return (if (pityMaxed) HiddenAchievements.unlock(newFlags, HiddenAchievements.DIVINE_DENIED) else newFlags) to reward
+        return newFlags to reward
     }
+
+    private fun markBonusClaimed(flags: PlayerFlags, misses: Int): PlayerFlags =
+        flags.copy(weeklyBonusClaimed = true, divinePityMisses = misses)
 }
